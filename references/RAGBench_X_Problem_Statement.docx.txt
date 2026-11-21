@@ -1,0 +1,119 @@
+RAGBench-X
+Large-Scale Systems Benchmarking of LLM-Powered RAG Architectures
+Problem Statement and Research Proposal
+Project Focus
+A controlled, reproducible benchmark to evaluate LLMs, RAG configurations, and AI orchestration frameworks across answer quality, latency, throughput, resource utilization, energy, carbon, and cost under different workloads and concurrency levels.
+1. Background and Motivation
+Retrieval-Augmented Generation (RAG) systems are increasingly implemented using orchestration frameworks such as LangChain, LangGraph, LlamaIndex, AutoGen, CrewAI and related LLM/agent frameworks. These frameworks reduce development complexity by providing abstractions for retrieval, tool use, memory, routing, multi-step workflows and model interaction. However, the same abstractions can introduce execution, token, memory and orchestration overhead.
+At the same time, the choice of LLM, embedding model, retrieval depth, context size, serving strategy and concurrency level creates coupled trade-offs between answer quality and system efficiency. A configuration that performs well on accuracy may be too slow or expensive for production; a highly efficient configuration may sacrifice answer quality. Therefore, framework or model selection should not be based on a single metric.
+2. Problem Statement
+There is a need for a controlled, large-scale and reproducible systems benchmark that isolates and quantifies the effects of LLM choice, RAG configuration and orchestration framework on end-to-end system behavior.
+This project proposes to implement functionally equivalent RAG pipelines using multiple frameworks and a minimal/native baseline, while controlling the underlying dataset, corpus, prompts, model, retrieval stack and hardware wherever possible. The benchmark will execute standardized workloads under varying context lengths, query complexity, retrieval depth, concurrency and serving conditions. It will measure both quality and systems metrics to determine the quality-performance-resource-energy-cost trade-offs of each configuration.
+The central goal is not to identify a universally 'best' framework or model. Instead, the study will identify when framework overhead matters, where bottlenecks move as workload scale changes, which model-size improvements are worth their compute cost, and which configurations are Pareto-efficient under different operational constraints.
+3. Central Research Question
+How do LLM choice, RAG configuration and AI orchestration framework affect the quality, performance, resource utilization, energy efficiency, carbon footprint and operational cost of an end-to-end RAG system under different workloads and concurrency levels?
+4. Research Questions
+RQ1. How much execution, token and memory overhead is introduced by different orchestration frameworks compared with a minimal/native RAG implementation?RQ2. How does LLM model capability/size change the trade-off between answer quality, latency, throughput, GPU-hours, energy and cost?RQ3. How do retrieval depth, context size and embedding choices affect retrieval quality and final answer quality relative to system cost?RQ4. How does framework behavior change with workload characteristics such as query complexity, context length, concurrency and request rate?RQ5. Which framework-LLM-retrieval configurations maximize quality per unit of latency, compute, energy and monetary cost?RQ6. At what workload scale do orchestration effects become significant, negligible or the dominant bottleneck?RQ7. Which configurations lie on the Pareto frontier when quality, latency, throughput, energy and cost are optimized simultaneously?
+5. Hypotheses
+H1. Different orchestration frameworks introduce statistically significant differences in end-to-end latency, CPU overhead, memory use and token consumption even when the underlying LLM and retrieval components are equivalent.H2. The relative impact of framework overhead decreases as LLM inference becomes the dominant share of end-to-end execution time.H3. Larger/more capable LLMs improve answer quality but exhibit diminishing returns relative to additional compute, energy and monetary cost.H4. Increasing retrieval depth improves RAG quality up to a workload-dependent saturation point, after which additional retrieval primarily increases latency and token/energy consumption.H5. No single framework-LLM configuration is optimal across all workloads; the best configuration depends on the application's quality, latency, throughput, energy and cost constraints.H6. Multi-objective evaluation reveals Pareto-optimal configurations that cannot be identified from accuracy or latency alone.
+6. Benchmark Scope and Experimental Variables
+Dimension
+Examples
+Role
+Framework
+Native baseline; LangChain; LangGraph; LlamaIndex; selected agent/orchestration frameworks
+Independent variable for orchestration overhead
+LLM
+Small / medium / large open-weight models from compatible families
+Model capability and serving cost
+Retrieval
+Embedding model, top-k, chunk size, reranker, context budget
+Retrieval quality and context cost
+Workload
+Simple, reasoning, long-context, repeated-query, high-load workloads
+Stress different system bottlenecks
+Serving
+Batch size, concurrency, request rate, quantization where supported
+Characterize latency-throughput trade-offs
+Hardware
+Fixed GPU/CPU/RAM environment on Sheshnag where possible
+Experimental control
+7. Reference System Architecture
+All evaluated systems should implement the same logical RAG path so that framework effects can be isolated:
+User Query → Query Embedding → Vector Retrieval → Optional Reranking → Context Construction → Prompt Assembly → LLM Inference → Response → Evaluation
+A minimal/native implementation acts as the baseline for estimating framework-induced orchestration overhead.
+Telemetry should be captured at component boundaries so total latency can be decomposed into retrieval, orchestration, model queueing, prefill and generation time.
+8. Evaluation Metrics
+Category
+Metrics
+Purpose
+Quality
+Answer correctness; faithfulness; answer relevance; hallucination rate; Recall@K; MRR/NDCG
+Ensure systems are not rewarded for being fast but wrong
+Latency
+End-to-end latency; P50/P95/P99; TTFT; inter-token latency; generation time
+User-perceived responsiveness and tail behavior
+Throughput
+Requests/sec; input tokens/sec; output tokens/sec; total tokens/sec
+Capacity under load
+Tokens
+Input tokens; output tokens; total tokens; tokens/request; tokens/correct answer
+Efficiency of prompt and generation behavior
+GPU/Compute
+GPU utilization; GPU memory; peak memory; GPU-hours
+Accelerator efficiency and capacity
+System
+CPU utilization; RAM; I/O; process overhead; initialization time
+Non-GPU framework overhead
+Energy
+J/request; J/1,000 tokens; J/correct answer; energy proxy methodology
+Energy efficiency
+Carbon
+gCO2e/request; gCO2e/1,000 tokens; total experiment emissions
+Environmental impact estimate
+Cost
+Compute-equivalent cost/request; cost/1,000 tokens; cost/correct answer
+Economic efficiency
+9. Workload and Scaling Experiments
+Low-load baseline: single/few concurrent requests to isolate raw framework and model overhead.
+Concurrency sweep: e.g., 1, 2, 4, 8, 16, 32, 64, 128 users/requests where supported, measuring saturation and tail latency.
+Context sweep: short to long retrieved contexts to study prefill and token-cost effects.
+Retrieval sweep: top-k and chunk/context budget variations to locate quality saturation and cost escalation.
+Repeat-query workload: vary repeated-request proportion to study opportunities for caching and avoided recomputation.
+Large-scale batch workload: thousands to tens of thousands of completions using Sheshnag to estimate stable distributions, confidence intervals and workload-specific effects.
+10. Experimental Methodology
+Controlled comparison: Keep corpus, prompts, retrieval settings, model weights, decoding parameters and hardware constant whenever the framework is the factor under study.
+Repetitions: Repeat configurations sufficiently to estimate variance and confidence intervals rather than relying on a single run.
+Randomization: Randomize prompt/configuration order where practical to reduce temporal and queue-position effects.
+Telemetry: Record timestamps, token counts, model calls, retrieval calls, GPU metrics and power/energy proxy measurements with consistent sampling and synchronized clocks.
+Statistical analysis: Report distributions, confidence intervals, effect sizes and significance tests where appropriate; distinguish statistically significant differences from practically meaningful differences.
+Reproducibility: Record software versions, model revisions, dataset versions, configuration files, seeds, hardware identifiers and experiment metadata.
+11. Planned Analysis
+Framework overhead decomposition: framework execution time minus matched native pipeline time, plus differences in token and model-call counts.
+Trade-off curves: quality vs latency, throughput vs energy, quality vs compute, quality vs cost, and throughput vs concurrency.
+Pareto analysis: identify configurations that are non-dominated across quality, latency, throughput, energy and cost.
+Scaling analysis: locate saturation points where throughput plateaus, latency grows sharply or GPU resources become the bottleneck.
+Workload sensitivity: determine which framework/model combinations are robust across simple, long-context, reasoning and high-load workloads.
+Large-scale statistical analysis: quantify ranking stability, variance and confidence intervals as the number of completions increases.
+12. Expected Contributions
+A reproducible benchmarking harness for end-to-end RAG system evaluation.
+A standardized comparison of selected LLM orchestration frameworks using equivalent workloads.
+Quantification of orchestration, token, memory and compute overhead.
+A multi-dimensional quality-performance-resource-energy-cost benchmark rather than a single-metric ranking.
+Pareto-frontier recommendations for different deployment requirements.
+A large-scale empirical study using Sheshnag batch GPU infrastructure to evaluate effects that are difficult to observe at a few hundred requests.
+13. Expected Deliverables
+Benchmark codebase with configuration-driven experiment definitions.
+Standardized RAG implementations for selected frameworks and a native baseline.
+Experiment manifest and reproducibility metadata.
+Raw telemetry and processed benchmark dataset.
+Statistical analysis notebook/scripts and publication-quality plots.
+Final technical report containing methodology, results, limitations and deployment recommendations.
+Optional interactive dashboard summarizing Pareto-optimal configurations.
+14. Scope Boundaries and Validity Considerations
+Framework versions and model implementations must be pinned because software changes can affect benchmark results.
+Results should be interpreted for the tested hardware, model-serving stack and workloads; they should not be generalized to all GPUs or production environments without additional validation.
+Energy and carbon numbers must explicitly state whether they are directly measured or estimated using a documented proxy and carbon-intensity assumption.
+Quality evaluation should use a fixed benchmark and, when an LLM judge is used, include judge validation or cross-checks to quantify evaluator bias.
+15. One-Sentence Project Definition
+Build a large-scale, reproducible benchmark that determines how LLMs, RAG design choices and orchestration frameworks trade off answer quality against latency, throughput, GPU resources, energy, carbon and cost across realistic workloads, and identify the Pareto-efficient configurations for different deployment constraints.

@@ -1,0 +1,32 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.env
+.venv/
+env/
+
+# Data and large indexes (exclude massive raw data, keep schema manifests)
+data/raw/*
+!data/raw/.gitkeep
+data/indexes/*
+!data/indexes/.gitkeep
+results/runs/*
+!results/runs/.gitkeep
+
+# SQLite database files
+*.db
+*.sqlite3
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# Telemetry and cache
+.pytest_cache/
+.ruff_cache/
+*.log

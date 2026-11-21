@@ -1,0 +1,353 @@
+RAGBench X
+A Large Scale Systems Benchmark for RAG and Agentic AI
+Faculty Proposal
+Course
+DS635 Group Project
+Programme
+MSc Data Science
+Group
+Infraglyph
+Prepared for
+Faculty Review
+Document purpose
+Research and implementation proposal
+September 2026
+Proposal at a glance
+RAGBench X is a controlled, reproducible benchmark for comparing functionally equivalent Retrieval Augmented Generation and agentic AI systems. It measures the practical trade-offs among answer quality, responsiveness, capacity, resource demand, energy, carbon and operating cost. The expected decision outcome is not one universal winner; it is an evidence based map of configurations that fit different deployment constraints.
+Decision question
+Proposal response
+What will be compared?
+Native baseline, RAG frameworks and agentic orchestration frameworks using common models, data, retrieval and serving conditions.
+What will be controlled?
+Hardware, model family, inference server, prompts, corpus, retrieval settings, decoding policy, concurrency schedule and measurement protocol.
+What will be delivered?
+Open benchmark harness, normalized telemetry, reproducibility package, dashboards, statistical analysis and a faculty ready final report.
+Why is it valuable?
+It separates framework abstraction cost from model and workload effects, then identifies Pareto efficient deployment choices.
+Contents
+1 Executive summary
+2 Motivation and problem statement
+3 Objectives, research questions and hypotheses
+4 Scope and benchmark tracks
+5 Technical architecture and framework selection
+6 Workload and controlled experiment design
+7 Metrics and telemetry
+8 Energy, carbon, cost and statistical methods
+9 Software structure and execution plan
+10 Timeline, outputs, report and novelty
+11 Risks, limitations and conclusion
+1 Executive summary
+RAG systems combine retrieval, context construction and LLM generation; agentic systems add planning, tool invocation, state and multi step coordination. These abstractions improve developer productivity, but may also add calls, tokens, queueing, serialization and memory overhead. Existing comparisons commonly mix models, datasets and implementations, so their performance claims are difficult to attribute to the framework itself.
+This project will build RAGBench X, an experiment platform that implements the same logical tasks through multiple adapters and captures request level and machine level evidence. It will run standard RAG and agentic RAG tracks at multiple model sizes, retrieval depths, context lengths and concurrency levels. The primary result will be a set of defensible trade off curves and Pareto frontiers that advise which configuration to use when quality, service level, energy or budget is constrained.
+2 Motivation and problem statement
+Modern LLM applications are systems rather than single model calls. They comprise embedding, vector retrieval, optional reranking, prompt assembly, inference, workflow execution, state management and evaluation. An apparently small implementation choice can change queue time, prompt length, GPU occupancy and the number of model invocations. Those effects become meaningful only when measured under repeatable workloads and at realistic scale.
+Problem statement
+There is insufficient controlled evidence about how the choice of LLM, retrieval configuration and orchestration framework affects end to end RAG and agentic RAG quality, latency, capacity, compute demand, energy use, carbon emissions and operating cost. RAGBench X addresses this gap through a common benchmark specification and a measurement methodology that preserves functional equivalence across implementations.
+Scope and boundary
+The proposal benchmarks deployed inference behavior, not framework usability, licensing, security posture or developer experience as primary outcomes.
+Open weight models will be served through one standardized inference layer wherever hardware permits. API model runs, if included, are reported separately because low level telemetry is unavailable.
+Results will be conditional on the selected hardware, data, models and software versions; the purpose is reproducibility and comparative insight, not permanent universal rankings.
+3 Objectives, research questions and hypotheses
+Objectives
+Build a reproducible benchmark controller and a normalized adapter interface for RAG and agentic RAG systems.
+Quantify framework abstraction overhead against a minimal native implementation.
+Measure quality, latency, throughput, tokens, resource use, energy, carbon and cost under controlled workloads.
+Identify workload dependent Pareto optimal configurations and diminishing return points.
+Publish an auditable methodology, raw and derived telemetry schemas, analysis code and final report.
+Research questions
+ID
+Question
+RQ1
+How much end to end overhead does each framework introduce when the RAG logic and model are held constant?
+RQ2
+How do model tier and retrieval depth change quality relative to latency, energy and cost?
+RQ3
+Do rankings change with query complexity, context length, repeated requests and concurrency?
+RQ4
+What is the marginal systems cost of agentic planning and multi step tool use compared with standard RAG?
+RQ5
+Which configurations are Pareto efficient for quality, tail latency, throughput, energy and cost?
+RQ6
+Does caching reduce repeated work sufficiently to improve quality per joule and quality per rupee?
+Hypotheses
+ID
+Testable proposition
+H1
+Frameworks differ significantly in orchestration overhead despite identical models and retrieval inputs.
+H2
+Framework overhead is a larger share of latency for smaller, faster models.
+H3
+Increasing retrieval depth improves answer quality only until a workload dependent saturation point.
+H4
+Agentic workflows add capability for multi step tasks but incur more calls, tokens, latency and energy.
+H5
+No configuration dominates all workloads; the preferred choice depends on service constraints.
+H6
+The highest throughput configuration does not necessarily maximize quality per joule or quality per cost.
+4 Scope and benchmark tracks
+Directly comparing every framework in one pool would be unfair because the products serve different layers of the stack. The benchmark therefore uses separate tracks with shared inputs and explicitly named baselines.
+Track
+Implementations
+Primary comparison
+Task
+A Standard RAG
+Native Python; LangChain; LlamaIndex; LangGraph
+Abstraction overhead and RAG execution
+Single turn evidence grounded QA and synthesis
+B Agentic RAG
+LangGraph; AutoGen; CrewAI; LlamaIndex workflow
+Orchestration cost and multi step behavior
+Plan, retrieve, verify, synthesize and cite
+C Optional cache study
+Best supported Track A implementation
+Reuse benefit vs memory cost
+Repeated prefix and semantically similar queries
+Fairness contract
+The same frozen corpus, chunking policy, embeddings, vector index, reranker, prompt template and decoding controls are used within each comparison cell.
+All local models use the same inference server, model revision, precision and server configuration per experimental block.
+Adapter outputs use a common response schema; retries, timeouts, tool calls and token counts are recorded rather than hidden.
+Each run has a versioned configuration file, immutable run identifier, warm up policy and randomized request order.
+5 Technical architecture and framework selection
+Architecture
+Benchmark controller  |  Configuration registry | scheduler | run provenance
+Workload generator  |  Dataset sampler | load driver | concurrency schedule
+Framework adapter layer  |  Native | LangChain | LlamaIndex | LangGraph | AutoGen | CrewAI
+Shared RAG services  |  Embedding | vector retrieval | reranking | context builder
+Inference service  |  vLLM or another fixed OpenAI compatible server
+Telemetry plane  |  Request traces | GPU DCGM | CPU RAM | server metrics | power samples
+Results and analysis  |  Parquet database | statistical notebook | Pareto and dashboard outputs
+The controller submits standardized workload items to an adapter. The adapter calls shared retrieval and inference services, while telemetry collectors time every stage and periodically sample host resources. The analysis layer joins traces using request and run identifiers before aggregate statistics are computed.
+Selection rationale
+Component
+Recommended choice
+Reason
+Baseline
+Native Python
+Lower bound for orchestration overhead.
+RAG frameworks
+LangChain, LlamaIndex, LangGraph
+Widely used, complementary abstractions for RAG and stateful workflows.
+Agent frameworks
+LangGraph, AutoGen, CrewAI, LlamaIndex workflow
+Comparable approaches for tool based and multi step workflows.
+Serving
+vLLM or equivalent fixed server
+Avoids confounding framework results with a different inference engine.
+Telemetry
+DCGM plus OS and server metrics
+Captures GPU, process and request level behavior.
+Storage
+Parquet plus DuckDB
+Portable, queryable experiment records and reproducible analysis.
+Model selection
+Three model tiers will be selected from the same family where feasible: small (approximately 1 to 4B parameters), medium (7 to 14B), and large (20B or more, subject to available memory). The exact checkpoints, quantization and context limits will be finalized after a hardware feasibility check. A same family design reduces architectural confounding; all model revisions are pinned in the run manifest.
+6 Workload and controlled experiment design
+Workload design
+Dimension
+Levels
+Purpose
+Task type
+Fact QA; multi document synthesis; reasoning; citation verification; agentic research task
+Separates simple retrieval from coordination heavy work.
+Corpus scale
+Small; medium; large fixed corpus snapshots
+Tests index and context effects.
+Retrieval depth
+k = 1, 3, 5, 10, 20
+Finds recall and answer quality saturation.
+Context length
+Short; medium; long
+Measures prompt and memory sensitivity.
+Load
+1, 4, 16, 32, 64 concurrent users or hardware safe maximum
+Measures scale up, queueing and tail behavior.
+Repetition
+Unique; same prefix; semantically similar
+Tests caching and repeated computation.
+Response target
+Short answer; explanatory answer
+Separates prefill and decode cost.
+Datasets will use public, license compatible QA and retrieval benchmarks with grounded evidence labels where available. A pilot suite will establish the end to end pipeline; a larger evaluation suite will enable stable estimates. The final dataset card will document sources, licenses, domain balance, filtering, split policy and known limitations.
+Controlled experimental design
+Use a factorial core design: framework × model tier × retrieval depth × workload × concurrency. Run a fractional factorial screen first to remove clearly infeasible cells.
+For each retained cell, execute at least three independent repetitions on randomized request order after warm up; report the number of requests, seeds and failures.
+Block runs by hardware state and time window. Randomize configurations within blocks to reduce thermal and shared infrastructure confounding.
+Use fixed temperature, top p, maximum output tokens, stop conditions and prompt templates for each benchmark item.
+Separate setup, warm up and measured windows. Report cold start behavior as a distinct scenario rather than mixing it with steady state.
+Capture per request failures, retry counts and exclusions. Do not silently discard timeouts or malformed responses.
+Experimental matrix and feasibility
+The full factorial space can grow rapidly. The project will use a staged design: (1) smoke test, (2) calibration and power baseline, (3) screening experiments, (4) confirmatory repetitions on candidate configurations, and (5) stress and cache studies. This preserves scientific rigor while keeping GPU use feasible. A preregistered analysis plan will specify which comparisons are confirmatory and which are exploratory.
+7 Complete metrics and telemetry
+Metrics are recorded at request, run and machine level. All rates include their numerator and denominator; all summary values include sample size and uncertainty.
+Metric family
+Measures
+Interpretation
+Answer and grounding quality
+Exact match; token F1; task score; citation precision and recall; faithfulness; refusal correctness; hallucination rate
+Use task appropriate automatic measures, supplemented by a blinded human audit sample and calibrated LLM judge.
+Retrieval quality
+Recall at k; precision at k; MRR; nDCG; reranker gain
+Separates retrieval failure from generation failure.
+Service latency
+End to end latency; time to first token; retrieval time; queue time; prefill time; decode time; p50 p95 p99
+Distinguishes user experience and bottleneck stage.
+Capacity
+Requests per second; output tokens per second; goodput; completion and error rate
+Measures useful work under an explicit quality threshold.
+Work and overhead
+Input output tokens; LLM calls; tool calls; agent steps; retries; serialization time
+Explains why two implementations differ.
+Compute resources
+GPU utilization; memory allocated; GPU hours; CPU utilization; RAM; disk and network if relevant
+Quantifies hardware demand and saturation.
+Energy carbon cost
+Joules per request; watts; CO2e per request; cost per request; quality per joule; quality per cost
+Connects operational efficiency to useful quality.
+Reliability
+Timeouts; 429 and 5xx errors; recovery rate; variance; run reproducibility
+Makes failure behavior visible.
+Telemetry plan
+Source
+Sampling or event
+Fields
+Benchmark trace
+Every request
+Run, request, framework, model, workload, stage spans, status, token and call counts.
+Inference server
+Every request and scrape interval
+Queue time, first token, inter token latency, generated tokens, batch behavior and server errors.
+NVIDIA DCGM
+1 second; job and process summaries
+Power, energy where supported, utilization, SM and memory activity, memory use, temperature and clocks.
+Host collector
+1 second
+CPU utilization, RSS memory, disk I O, network and process identifiers.
+Configuration registry
+Once per run
+Git revision, package lock, driver, CUDA, model hash, hardware, seed, environment variables.
+A request identifier propagates from the load driver through adapter logs to the inference call. System samples are aligned to measured windows and background baselines are subtracted only when the baseline method is explicitly stated.
+8 Energy carbon cost and statistical methods
+Energy, carbon and cost methodology
+Preferred energy measurement uses hardware exposed cumulative energy counters or calibrated power sampling. For a measured window W, energy is computed as the integral of power over time: E_W = sum(P_i x delta_t). The baseline idle power measured on the same hardware state is reported separately. If only proxy data are available, the report will label the outcome as an estimate and provide the model assumptions.
+Outcome
+Method
+Required disclosure
+Energy per request
+Measured window energy divided by completed requests; also report energy per useful answer
+Sampling frequency, idle policy, device scope and background load.
+Carbon per request
+Energy in kWh multiplied by grid carbon intensity in kg CO2e per kWh
+Geographic region, source and time basis of carbon factor; PUE assumption if applied.
+Compute cost
+GPU hour rate plus storage and API cost where applicable, allocated by measured wall time or token accounting
+Rate card date, currency, allocation rule and excluded items.
+Quality efficiency
+Quality score divided by joules or cost, only where score scale is comparable
+Quality threshold and handling of failures.
+Statistical analysis
+Report mean, median, standard deviation, p50 p95 p99, 95 percent bootstrap confidence intervals and full sample counts for each primary metric.
+Use paired comparisons whenever identical prompts are evaluated by two configurations. Apply paired bootstrap differences or Wilcoxon signed rank tests where distribution assumptions are weak.
+Use mixed effects or factorial regression models to estimate main effects and interactions of framework, model, retrieval depth and concurrency, with run block treated as a random effect when appropriate.
+Control false discoveries for planned multiple comparisons using Holm adjustment. Report effect sizes and confidence intervals, not only p values.
+Conduct sensitivity analysis for carbon intensity, PUE, power baseline, error handling and quality threshold assumptions.
+Pareto analysis
+A configuration is Pareto dominated when another configuration achieves at least as much quality and throughput while using no more latency, energy or cost, with a strict improvement in at least one dimension. Primary frontiers will use quality (maximize), p95 latency (minimize), energy per useful answer (minimize) and cost per useful answer (minimize). Separate frontiers are produced for each workload and concurrency band, avoiding an average that hides operational choices.
+9 Software structure and execution plan
+Repository structure
+ragbench-x/  configs/          benchmark matrices, model and hardware manifests  adapters/         native, langchain, llamaindex, langgraph, autogen, crewai  core/             schemas, prompts, retrieval contracts, evaluators  workloads/        datasets, samplers, load profiles, dataset cards  services/         inference, index build, telemetry collectors  controller/       scheduler, provenance, retry and experiment lifecycle  analysis/         statistics, Pareto, plotting and report tables  data/             versioned metadata; raw data stored externally  tests/            unit, contract, replay and integration tests  docs/             benchmark specification and reproduction guide
+Interface contract
+Each adapter receives a BenchmarkRequest containing the query, known relevant evidence, retrieval configuration, decoding controls and trace context. It returns a BenchmarkResponse containing answer text, citations, stage timings, token and call counts, tool trace, status and error details. The controller validates the schema before persisting an immutable event record. Contract tests verify that adapters use the common retrieval and inference endpoints.
+Reproducibility and governance
+Pin package versions, checkpoints, prompt templates, corpus snapshots and configuration files; create a run manifest before execution.
+Record random seeds, hardware and driver details, git revision, invocation command and environmental controls.
+Store raw traces in append only Parquet partitions and derived results as versioned analysis artifacts.
+Use dataset licenses and anonymize any user provided content. No sensitive production data are required.
+Run unit tests for scoring and adapters, integration tests for trace propagation, and replay tests for fixed outputs where deterministic.
+10 Phases timeline outputs report and novelty
+Implementation phases
+Phase
+Weeks
+Key activities
+Exit criterion
+1 Specification
+1 to 2
+Freeze research protocol, select data, validate hardware and define schemas.
+Faculty reviewed scope and feasibility log.
+2 Shared platform
+3 to 4
+Implement controller, native baseline, index, inference endpoint and telemetry.
+End to end trace with known answer.
+3 Adapters
+5 to 6
+Implement Track A and Track B adapters; contract tests.
+Functionally comparable task outputs.
+4 Pilot and calibration
+7
+Warm up policy, power baseline, load safety and evaluator audit.
+Pilot report and revised matrix.
+5 Main experiments
+8 to 10
+Screening, repetitions, stress and repeated query studies.
+Complete versioned result corpus.
+6 Analysis and report
+11 to 12
+Statistics, Pareto frontiers, dashboard, report and presentation.
+Reproduction package and final submission.
+Expected outputs
+Benchmark specification: task definitions, fairness contract, configurations and measurement protocol.
+Reusable RAGBench X codebase with adapters, controller, telemetry and evaluation modules.
+Versioned experiment manifests, raw trace schema and sanitized aggregate datasets.
+Plots and tables: quality curves, latency distributions, load response, resource profiles, energy and cost estimates, Pareto frontiers and sensitivity analysis.
+Final report, technical appendix, reproducibility guide and faculty presentation.
+Final report structure
+Section
+Contents
+1 Introduction
+Problem, need and contribution.
+2 Related work
+RAG, agent systems, LLM serving, observability and sustainable ML.
+3 Benchmark design
+Tracks, fairness contract, architecture and datasets.
+4 Methodology
+Workloads, metrics, telemetry, energy and cost assumptions.
+5 Results
+Quality, performance, resource and reliability results by workload.
+6 Statistical and Pareto analysis
+Effects, uncertainty, interactions and deployment choices.
+7 Discussion
+Interpretation, practical recommendations and failure cases.
+8 Limitations and ethics
+External validity, measurement boundaries and data use.
+9 Conclusion
+Evidence based findings and next steps.
+Appendices
+Full configurations, schemas, dataset cards and reproduction steps.
+Novelty and contribution
+The contribution is not another RAG application. RAGBench X treats the application stack itself as the experimental object. It combines common interfaces, request stage traces and machine telemetry to isolate framework effects from model and workload effects. It evaluates agentic and standard RAG in separate fair tracks, reports quality adjusted energy and cost outcomes, and makes deployment choices visible through Pareto frontiers rather than a single simplistic ranking.
+11 Risks limitations and conclusion
+Risks and mitigations
+Risk
+Impact
+Mitigation
+Combinatorial experiment growth
+Budget and schedule pressure
+Staged screening, fractional design and confirmatory repetitions.
+Framework feature mismatch
+Unfair comparison
+Separate tracks, shared task contracts and capability disclosure.
+Power telemetry unavailable or noisy
+Weak energy claims
+Use calibrated sampling, state assumptions and label proxy estimates.
+Evaluation bias
+Unreliable quality conclusions
+Task specific metrics, blinded human audit subset and judge calibration.
+Hardware contention or thermal variation
+Confounded performance
+Block runs, record state, randomize order and repeat.
+Model or package drift
+Irreproducible results
+Pinned versions, container manifests and archived configurations.
+Limitations
+This study will not prove that any framework is universally best. Framework versions evolve, some systems expose different capabilities, and energy estimates depend on hardware visibility and carbon accounting assumptions. Agentic tasks also have unavoidable design choices. The proposal addresses these limitations by separating tracks, publishing assumptions, preserving provenance and reporting uncertainty.
+Conclusion
+RAGBench X will provide a disciplined basis for selecting RAG and agentic AI system configurations under realistic constraints. By holding core services constant, tracing the complete request path and measuring quality together with performance, resource use, energy, carbon and cost, the project will produce actionable evidence rather than feature based opinions. The final outcome will be a reproducible benchmark and an explicit set of workload dependent deployment recommendations.
