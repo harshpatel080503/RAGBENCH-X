@@ -1,0 +1,208 @@
+[
+  {
+    "question_id": "hotpot_001",
+    "question_text": "Were Scott Derrickson and Ed Wood of the same nationality?",
+    "reference_answers": [
+      "yes",
+      "Yes"
+    ],
+    "task_type": "reasoning",
+    "question_type": "comparison",
+    "difficulty": "medium",
+    "gold_supporting_titles": [
+      "Scott Derrickson",
+      "Ed Wood"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Scott Derrickson",
+        "sent_id": 0
+      },
+      {
+        "title": "Ed Wood",
+        "sent_id": 0
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_002",
+    "question_text": "What government position was held by the woman who portrayed Corliss Archer in Kiss and Tell?",
+    "reference_answers": [
+      "Chief of Protocol",
+      "United States Ambassador to Ghana"
+    ],
+    "task_type": "multi_hop_synthesis",
+    "question_type": "bridge",
+    "difficulty": "medium",
+    "gold_supporting_titles": [
+      "Kiss and Tell (1945 film)",
+      "Shirley Temple"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Kiss and Tell (1945 film)",
+        "sent_id": 1
+      },
+      {
+        "title": "Shirley Temple",
+        "sent_id": 2
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_003",
+    "question_text": "What sport does the team that plays at the stadium named after Arthur Ashe play?",
+    "reference_answers": [
+      "Tennis",
+      "tennis"
+    ],
+    "task_type": "multi_hop_synthesis",
+    "question_type": "bridge",
+    "difficulty": "easy",
+    "gold_supporting_titles": [
+      "Arthur Ashe Stadium",
+      "Arthur Ashe"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Arthur Ashe Stadium",
+        "sent_id": 0
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_004",
+    "question_text": "Are both The Lost Weekend and Leaving Las Vegas dramas about alcoholism?",
+    "reference_answers": [
+      "yes",
+      "Yes"
+    ],
+    "task_type": "reasoning",
+    "question_type": "comparison",
+    "difficulty": "easy",
+    "gold_supporting_titles": [
+      "The Lost Weekend (film)",
+      "Leaving Las Vegas"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "The Lost Weekend (film)",
+        "sent_id": 0
+      },
+      {
+        "title": "Leaving Las Vegas",
+        "sent_id": 0
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_005",
+    "question_text": "Who is older, Leonardo DiCaprio or Kate Winslet?",
+    "reference_answers": [
+      "Leonardo DiCaprio",
+      "DiCaprio"
+    ],
+    "task_type": "reasoning",
+    "question_type": "comparison",
+    "difficulty": "medium",
+    "gold_supporting_titles": [
+      "Leonardo DiCaprio",
+      "Kate Winslet"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Leonardo DiCaprio",
+        "sent_id": 0
+      },
+      {
+        "title": "Kate Winslet",
+        "sent_id": 0
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_006",
+    "question_text": "What country was the director of the film Inception born in?",
+    "reference_answers": [
+      "United Kingdom",
+      "UK",
+      "England"
+    ],
+    "task_type": "multi_hop_synthesis",
+    "question_type": "bridge",
+    "difficulty": "medium",
+    "gold_supporting_titles": [
+      "Inception",
+      "Christopher Nolan"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Inception",
+        "sent_id": 0
+      },
+      {
+        "title": "Christopher Nolan",
+        "sent_id": 0
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_007",
+    "question_text": "Which university did the co-founder of Apple who did not attend Reed College attend?",
+    "reference_answers": [
+      "University of California, Berkeley",
+      "UC Berkeley"
+    ],
+    "task_type": "multi_hop_synthesis",
+    "question_type": "bridge",
+    "difficulty": "hard",
+    "gold_supporting_titles": [
+      "Steve Jobs",
+      "Steve Wozniak",
+      "Apple Inc."
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Steve Wozniak",
+        "sent_id": 1
+      },
+      {
+        "title": "Steve Jobs",
+        "sent_id": 1
+      }
+    ],
+    "distractor_titles": []
+  },
+  {
+    "question_id": "hotpot_008",
+    "question_text": "What band was formed by the lead singer of Them?",
+    "reference_answers": [
+      "Van Morrison and the band",
+      "Caledonia Soul Orchestra"
+    ],
+    "task_type": "multi_hop_synthesis",
+    "question_type": "bridge",
+    "difficulty": "medium",
+    "gold_supporting_titles": [
+      "Them (band)",
+      "Van Morrison"
+    ],
+    "gold_supporting_facts": [
+      {
+        "title": "Them (band)",
+        "sent_id": 0
+      },
+      {
+        "title": "Van Morrison",
+        "sent_id": 1
+      }
+    ],
+    "distractor_titles": []
+  }
+]

@@ -26,26 +26,26 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
         setResources(data);
         setHistory((prev) => [...prev.slice(-19), data]);
       }).catch(() => {});
-    }, 1500);
+    }, 1000);
 
     return () => clearInterval(interval);
   }, []);
 
-  const curGpuUtil = resources?.gpu_util_percent ?? 38.5;
-  const curVramUsed = resources?.vram_used_mb ?? 2450;
-  const curPower = resources?.power_watts ?? 42.8;
-  const curCpu = resources?.cpu_percent ?? 22.4;
-  const curRam = resources?.ram_percent ?? 58.2;
-  const curTemp = resources?.temperature_c ?? 54.0;
+  const curGpuUtil = resources ? resources.gpu_util_percent : 0.0;
+  const curVramUsed = resources ? resources.vram_used_mb : 0.0;
+  const curPower = resources ? resources.power_watts : 0.0;
+  const curCpu = resources ? resources.cpu_percent : 0.0;
+  const curRam = resources ? resources.ram_percent : 0.0;
+  const curTemp = resources ? resources.temperature_c : 0.0;
 
-  // Mock time points for sparklines
-  const points = history.length > 0 ? history : [
-    { timestamp: 1, cpu_percent: 18, ram_percent: 55, gpu_util_percent: 25, vram_used_mb: 2100, power_watts: 32, temperature_c: 50 },
-    { timestamp: 2, cpu_percent: 24, ram_percent: 56, gpu_util_percent: 42, vram_used_mb: 2400, power_watts: 45, temperature_c: 52 },
-    { timestamp: 3, cpu_percent: 22, ram_percent: 58, gpu_util_percent: 38, vram_used_mb: 2450, power_watts: 43, temperature_c: 54 },
-    { timestamp: 4, cpu_percent: 30, ram_percent: 60, gpu_util_percent: 68, vram_used_mb: 2800, power_watts: 52, temperature_c: 57 },
-    { timestamp: 5, cpu_percent: 25, ram_percent: 58, gpu_util_percent: 35, vram_used_mb: 2450, power_watts: 41, temperature_c: 54 },
+  // Use real collected history points
+  const points = history.length > 1 ? history : [
+    { timestamp: 1, cpu_percent: curCpu, ram_percent: curRam, gpu_util_percent: curGpuUtil, vram_used_mb: curVramUsed, power_watts: curPower, temperature_c: curTemp },
+    { timestamp: 2, cpu_percent: curCpu, ram_percent: curRam, gpu_util_percent: curGpuUtil, vram_used_mb: curVramUsed, power_watts: curPower, temperature_c: curTemp },
   ];
+
+  const totalVram = capabilities?.accelerator?.vram_total_mb ?? 4096;
+  const deviceName = capabilities?.accelerator?.device_name ?? 'NVIDIA GeForce GTX 1650 Ti';
 
   return (
     <div className="space-y-6">
@@ -53,14 +53,14 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Hardware & Systems Telemetry</h1>
+          <h1 className="text-xl font-bold text-white tracking-tight">Hardware &amp; Systems Telemetry</h1>
           <p className="text-xs text-slate-400 mt-1">
             Real-time 1 Hz NVML and OS telemetry tracking GPU Streaming Multiprocessors, VRAM memory wall, and power consumption
           </p>
         </div>
         <div className="flex items-center space-x-2 text-xs bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-slate-300">
           <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-          <span>Polling: 1 Hz (NVML/psutil)</span>
+          <span>Polling: 1 Hz ({capabilities?.accelerator?.measurement_source ?? 'NVML/psutil'})</span>
         </div>
       </div>
 
@@ -71,15 +71,15 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
           value={curGpuUtil.toFixed(1)}
           unit="%"
           icon={Cpu}
-          delta={curGpuUtil > 80 ? "Saturation risk" : "Nominal"}
+          delta={curGpuUtil > 50 ? "Active compute" : (curGpuUtil > 0 ? "Nominal load" : "Idle (P8 State)")}
           deltaType={curGpuUtil > 80 ? "negative" : "neutral"}
         />
         <MetricCard
           title="VRAM Allocated"
           value={curVramUsed.toFixed(0)}
-          unit="MB / 4096"
+          unit={`MB / ${totalVram}`}
           icon={HardDrive}
-          delta={`${((curVramUsed / 4096) * 100).toFixed(0)}% limit`}
+          delta={`${((curVramUsed / totalVram) * 100).toFixed(0)}% limit`}
           deltaType={curVramUsed > 3400 ? "negative" : "neutral"}
         />
         <MetricCard
@@ -87,13 +87,13 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
           value={curPower.toFixed(1)}
           unit="W"
           icon={Zap}
-          delta="TDP 50W Max"
+          delta={curPower > 20 ? "P0 High Perf" : "P8 Idle State"}
           deltaType="neutral"
         />
         <MetricCard
           title="GPU Temp"
-          value={curTemp.toFixed(0)}
-          unit="°C"
+          value={curTemp > 0 ? curTemp.toFixed(0) : "N/A"}
+          unit={curTemp > 0 ? "°C" : ""}
           icon={Activity}
           delta="Thermal Headroom: Safe"
           deltaType="positive"
@@ -103,7 +103,7 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
           value={curCpu.toFixed(1)}
           unit="%"
           icon={Cpu}
-          delta="12 Cores Active"
+          delta={`${capabilities?.host?.cpu_cores ?? 12} Cores Active`}
           deltaType="neutral"
         />
         <MetricCard
@@ -111,7 +111,7 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
           value={curRam.toFixed(1)}
           unit="%"
           icon={HardDrive}
-          delta="15.8 GB Total"
+          delta={`${((capabilities?.host?.ram_total_mb ?? 16384) / 1024).toFixed(1)} GB Total`}
           deltaType="neutral"
         />
       </div>
@@ -121,8 +121,8 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
         {/* GPU SM & Power Waveform */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">GPU Compute Utilization & Power Draw</h2>
-            <span className="text-[10px] text-slate-400 font-mono">Window: Last 30s</span>
+            <h2 className="text-sm font-semibold text-white">GPU Compute Utilization &amp; Power Draw</h2>
+            <span className="text-[10px] text-slate-400 font-mono">Live Window: Last {points.length}s</span>
           </div>
           <div className="h-44 bg-slate-950 rounded-lg p-3 relative flex items-end justify-between border border-slate-800/80">
             {/* SVG Waveform Visualization */}
@@ -135,13 +135,13 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
               {/* Area for GPU Util */}
               <polygon
                 fill="rgba(56, 189, 248, 0.15)"
-                points={`0,120 ${points.map((p, i) => `${(i / (points.length - 1)) * 400},${120 - (p.gpu_util_percent / 100) * 110}`).join(' ')} 400,120`}
+                points={`0,120 ${points.map((p, i) => `${(i / Math.max(1, points.length - 1)) * 400},${120 - (p.gpu_util_percent / 100) * 110}`).join(' ')} 400,120`}
               />
               <polyline
                 fill="none"
                 stroke="#38bdf8"
                 strokeWidth="2"
-                points={points.map((p, i) => `${(i / (points.length - 1)) * 400},${120 - (p.gpu_util_percent / 100) * 110}`).join(' ')}
+                points={points.map((p, i) => `${(i / Math.max(1, points.length - 1)) * 400},${120 - (p.gpu_util_percent / 100) * 110}`).join(' ')}
               />
 
               {/* Line for Power Draw */}
@@ -150,7 +150,7 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
                 stroke="#f59e0b"
                 strokeWidth="1.5"
                 strokeDasharray="4,2"
-                points={points.map((p, i) => `${(i / (points.length - 1)) * 400},${120 - (p.power_watts / 60) * 110}`).join(' ')}
+                points={points.map((p, i) => `${(i / Math.max(1, points.length - 1)) * 400},${120 - (p.power_watts / 60) * 110}`).join(' ')}
               />
             </svg>
           </div>
@@ -169,48 +169,39 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
         {/* VRAM Memory Hierarchy & Roofline */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">VRAM Memory Hierarchy & Bound Analysis</h2>
-            <span className="text-[10px] text-amber-400 font-medium">GTX 1650 Ti (4GB Cap)</span>
+            <h2 className="text-sm font-semibold text-white">VRAM Memory Hierarchy &amp; Bound Analysis</h2>
+            <span className="text-[10px] text-amber-400 font-medium">{deviceName} ({totalVram} MB Cap)</span>
           </div>
 
           <div className="space-y-3 pt-1">
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-300">Model Weights (Qwen2.5-0.5B Q4_K_M)</span>
-                <span className="text-slate-400 font-mono">420 MB</span>
+                <span className="text-slate-300">Live Allocated VRAM (Model Weights + KV Cache)</span>
+                <span className="text-sky-400 font-mono font-bold">{curVramUsed.toFixed(0)} MB</span>
               </div>
               <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${(420 / 4096) * 100}%` }}></div>
+                <div className="h-full bg-sky-500 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (curVramUsed / totalVram) * 100)}%` }}></div>
               </div>
             </div>
 
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-300">KV Cache Allocation (Batch size 4, Ctx 2048)</span>
-                <span className="text-slate-400 font-mono">310 MB</span>
+                <span className="text-slate-300">Available Headroom</span>
+                <span className="text-emerald-400 font-mono font-bold">{Math.max(0, totalVram - curVramUsed).toFixed(0)} MB ({(((totalVram - curVramUsed) / totalVram) * 100).toFixed(1)}%)</span>
               </div>
               <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                <div className="h-full bg-sky-500 rounded-full" style={{ width: `${(310 / 4096) * 100}%` }}></div>
+                <div className="h-full bg-emerald-500/60 rounded-full transition-all duration-500" style={{ width: `${Math.max(0, ((totalVram - curVramUsed) / totalVram) * 100)}%` }}></div>
               </div>
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-300">FAISS Index & System Overhead</span>
-                <span className="text-slate-400 font-mono">1,720 MB</span>
+            <div className="pt-2 text-[11px] text-slate-400 space-y-1">
+              <div className="flex justify-between">
+                <span>Resident Weight Profile:</span>
+                <span className="text-slate-200 font-mono">{curVramUsed > 800 ? "Qwen2.5-1.5B (1,187 MB)" : (curVramUsed > 300 ? "Qwen2.5-0.5B (527 MB)" : "Standby (0 MB)")}</span>
               </div>
-              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                <div className="h-full bg-slate-600 rounded-full" style={{ width: `${(1720 / 4096) * 100}%` }}></div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-emerald-400 font-medium">Free Headroom</span>
-                <span className="text-emerald-400 font-mono">1,646 MB (40.2%)</span>
-              </div>
-              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                <div className="h-full bg-emerald-500/60 rounded-full" style={{ width: '40.2%' }}></div>
+              <div className="flex justify-between">
+                <span>Serving Engine:</span>
+                <span className="text-slate-200 font-mono">Ollama (llama-server.exe via CUDA)</span>
               </div>
             </div>
           </div>
@@ -233,7 +224,7 @@ export const HardwareMonitoringPage: React.FC<HardwareMonitoringPageProps> = ({ 
               <tr>
                 <th className="py-2.5 px-3">Profile</th>
                 <th className="py-2.5 px-3">Hardware Platform</th>
-                <th className="py-2.5 px-3">VRAM & Architecture</th>
+                <th className="py-2.5 px-3">VRAM &amp; Architecture</th>
                 <th className="py-2.5 px-3">Max Feasible Model</th>
                 <th className="py-2.5 px-3">Telemetry Engine</th>
                 <th className="py-2.5 px-3">Status</th>

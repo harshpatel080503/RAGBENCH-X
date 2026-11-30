@@ -23,7 +23,7 @@ import { SystemSettingsPage } from './pages/SystemSettingsPage';
 export const App: React.FC = () => {
   const [activePage, setActivePage] = useState<string>('overview');
   const [demoMode, setDemoMode] = useState<boolean>(true);
-  const [activeExperimentId, setActiveExperimentId] = useState<string>('exp_pilot_matrix');
+  const [activeExperimentId, setActiveExperimentId] = useState<string | null>(null);
 
   const renderActivePage = () => {
     switch (activePage) {
@@ -40,7 +40,13 @@ export const App: React.FC = () => {
           />
         );
       case 'monitor':
-        return <RunMonitorPage activeExperimentId={activeExperimentId} demoMode={demoMode} />;
+        return (
+          <RunMonitorPage
+            activeExperimentId={activeExperimentId}
+            demoMode={demoMode}
+            onNavigate={setActivePage}
+          />
+        );
       case 'history':
         return <HistoryPage onSelectRun={(_runId) => setActivePage('traces')} demoMode={demoMode} />;
       case 'frameworks':

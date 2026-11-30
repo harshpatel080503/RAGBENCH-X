@@ -71,7 +71,7 @@ export const ReportsExportPage: React.FC<ReportsExportPageProps> = ({ demoMode }
             </p>
           </div>
           <button
-            onClick={() => window.open('/api/results/comparison?export=csv', '_blank')}
+            onClick={() => window.open('/api/export/csv', '_blank')}
             className="w-full mt-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg py-2 text-xs font-medium transition-colors flex items-center justify-center space-x-1.5 border border-slate-700"
           >
             <Download className="w-3.5 h-3.5" />

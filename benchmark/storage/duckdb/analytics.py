@@ -4,10 +4,18 @@ Executes zero-copy vectorized SQL aggregations across Parquet partitions (Prompt
 """
 
 from __future__ import annotations
-import duckdb
+try:
+    import duckdb
+except ImportError:
+    duckdb = None
+
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-import pandas as pd
 
 
 class DuckDBAnalytics:
@@ -15,10 +23,12 @@ class DuckDBAnalytics:
 
     def __init__(self, runs_dir: str | Path = "results/runs"):
         self.runs_dir = Path(runs_dir)
-        self.conn = duckdb.connect(database=":memory:")
+        self.conn = duckdb.connect(database=":memory:") if duckdb else None
 
-    def query_responses(self, run_id: Optional[str] = None) -> pd.DataFrame:
+    def query_responses(self, run_id: Optional[str] = None):
         """Queries responses across one or all runs."""
+        if not self.conn or pd is None:
+            return pd.DataFrame() if pd else None
         path_pattern = str(self.runs_dir / "**" / "responses.parquet").replace("\\", "/")
         if run_id:
             query = f"SELECT * FROM read_parquet('{path_pattern}') WHERE run_id = '{run_id}'"
@@ -56,8 +66,10 @@ class DuckDBAnalytics:
             pass
         return {"mean_latency": 0.0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "total_requests": 0}
 
-    def query_framework_comparison(self, experiment_id: str) -> pd.DataFrame:
+    def query_framework_comparison(self, experiment_id: str):
         """Aggregates metrics grouped by framework across an experiment."""
+        if not self.conn or pd is None:
+            return pd.DataFrame() if pd else []
         path_pattern = str(self.runs_dir / "**" / "responses.parquet").replace("\\", "/")
         query = f"""
             SELECT

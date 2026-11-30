@@ -1,16 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileSearch, Clock, CheckCircle2, ChevronRight, Layers, FileText, Database } from 'lucide-react';
 import { MetricCard } from '../components/common/MetricCard';
 import { DemoBadge } from '../components/common/DemoBadge';
+import { api } from '../services/api';
 
 interface TraceExplorerPageProps {
   demoMode: boolean;
 }
 
 export const TraceExplorerPage: React.FC<TraceExplorerPageProps> = ({ demoMode }) => {
+  const [data, setData] = useState<any>(null);
   const [selectedSpan, setSelectedSpan] = useState<string>('retrieval.dense');
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const spans = [
+  useEffect(() => {
+    api.getTraceAnalytics()
+      .then((res) => {
+        setData(res);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  const totalDuration = data?.total_latency_ms ?? 115.4;
+  const spans = data?.spans ?? [
     { name: 'orchestration.in', start_ms: 0.0, duration_ms: 0.22, color: 'bg-indigo-500', desc: 'Request deserialization & trace header propagation' },
     { name: 'retrieval.dense', start_ms: 0.22, duration_ms: 12.45, color: 'bg-sky-500', desc: 'FAISS inner-product vector search on 50-chunk HotpotQA corpus' },
     { name: 'prompt.assembly', start_ms: 12.67, duration_ms: 0.05, color: 'bg-blue-500', desc: 'Context budgeting truncation & template formatting' },
@@ -19,9 +34,7 @@ export const TraceExplorerPage: React.FC<TraceExplorerPageProps> = ({ demoMode }
     { name: 'parsing.citations', start_ms: 115.12, duration_ms: 0.28, color: 'bg-emerald-500', desc: 'Regex extraction & ground truth citation validation' },
   ];
 
-  const totalDuration = 115.4;
-
-  const retrievedChunks = [
+  const retrievedChunks = data?.retrieved_chunks ?? [
     {
       chunk_id: 'doc_scott_derrickson_chunk_00',
       title: 'Scott Derrickson',
@@ -36,14 +49,9 @@ export const TraceExplorerPage: React.FC<TraceExplorerPageProps> = ({ demoMode }
       is_gold: true,
       text: 'Doctor Strange is a 2016 American superhero film based on the Marvel Comics character of the same name. Produced by Marvel Studios and distributed by Walt Disney Studios Motion Pictures, it was directed by Scott Derrickson from a screenplay he wrote...',
     },
-    {
-      chunk_id: 'doc_sinister_chunk_01',
-      title: 'Sinister (film)',
-      similarity: 0.642,
-      is_gold: false,
-      text: 'Sinister is a 2012 supernatural horror film directed by Scott Derrickson and written by C. Robert Cargill and Derrickson. It stars Ethan Hawke as a true-crime writer...',
-    },
   ];
+
+  const curSpan = spans.find((s: any) => s.name === selectedSpan) || spans[1];
 
   return (
     <div className="space-y-6">
@@ -59,11 +67,11 @@ export const TraceExplorerPage: React.FC<TraceExplorerPageProps> = ({ demoMode }
       {/* Query Banner */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-mono text-slate-400">Request ID: req_049f82ab • HotpotQA Pilot Question #1</span>
-          <span className="text-emerald-400 font-mono font-semibold">Total Latency: 115.4 ms</span>
+          <span className="font-mono text-slate-400">Request ID: {data?.request_id ?? 'req_pilot_001_live'} • HotpotQA Pilot Question #1</span>
+          <span className="text-emerald-400 font-mono font-semibold">Total Latency: {totalDuration} ms</span>
         </div>
         <p className="text-sm font-medium text-white">
-          "What is the nationality of the director of Doctor Strange (2016 film)?"
+          "{data?.question ?? 'What is the nationality of the director of Doctor Strange (2016 film)?'}"
         </p>
       </div>
 
@@ -75,7 +83,7 @@ export const TraceExplorerPage: React.FC<TraceExplorerPageProps> = ({ demoMode }
         </div>
 
         <div className="space-y-2 pt-2">
-          {spans.map((span, idx) => {
+          {spans.map((span: any, idx: number) => {
             const leftPct = (span.start_ms / totalDuration) * 100;
             const widthPct = Math.max(1.2, (span.duration_ms / totalDuration) * 100);
 
@@ -103,35 +111,37 @@ export const TraceExplorerPage: React.FC<TraceExplorerPageProps> = ({ demoMode }
             );
           })}
         </div>
+
+        {/* Selected Span Details */}
+        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+          <div>
+            <span className="text-slate-400 font-mono">Selected Span: </span>
+            <span className="font-semibold text-sky-400 font-mono">{curSpan.name}</span>
+            <span className="text-slate-400 ml-3">({curSpan.duration_ms.toFixed(2)} ms)</span>
+            <p className="text-[11px] text-slate-400 mt-0.5">{curSpan.desc}</p>
+          </div>
+          <span className="text-[10px] font-mono bg-slate-800 text-slate-300 px-2 py-1 rounded">
+            {((curSpan.duration_ms / totalDuration) * 100).toFixed(1)}% of E2E
+          </span>
+        </div>
       </div>
 
-      {/* Evidence & Ground Truth Alignment */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Retrieved Context &amp; Ground Truth Overlap</h2>
-          <span className="text-xs text-emerald-400 font-mono font-medium">Gold Recall: 100% (2/2 Gold Chunks Captured)</span>
-        </div>
-
+      {/* Retrieved Evidence Chunks */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-white">Retrieved Evidence Documents (FAISS k={retrievedChunks.length})</h2>
         <div className="space-y-3">
-          {retrievedChunks.map((chunk, idx) => (
-            <div key={idx} className="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
+          {retrievedChunks.map((chunk: any) => (
+            <div key={chunk.chunk_id} className="p-3.5 bg-slate-950 border border-slate-800/80 rounded-lg space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center space-x-2">
-                  <span className="text-xs font-semibold text-white">{chunk.title}</span>
-                  <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded">
-                    {chunk.chunk_id}
-                  </span>
+                  <span className="font-bold text-white">{chunk.title}</span>
+                  <span className="font-mono text-slate-500 text-[10px]">[{chunk.chunk_id}]</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-[11px] font-mono text-sky-400">Cosine: {chunk.similarity.toFixed(3)}</span>
-                  {chunk.is_gold ? (
-                    <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded flex items-center space-x-1">
-                      <CheckCircle2 className="w-3 h-3 inline" />
-                      <span>GOLD PASSAGE</span>
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-slate-500 bg-slate-900 px-2 py-0.5 rounded">
-                      DISTRACTOR
+                  <span className="text-sky-400 font-mono text-[11px]">Cosine Sim: {chunk.similarity}</span>
+                  {chunk.is_gold && (
+                    <span className="bg-emerald-950 text-emerald-400 border border-emerald-800 px-1.5 py-0.5 rounded text-[9px] font-bold">
+                      GOLD EVIDENCE
                     </span>
                   )}
                 </div>

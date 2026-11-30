@@ -78,4 +78,60 @@ export const api = {
     });
     return res.json();
   },
+
+  // --- Dynamic Live Analytics Methods ---
+
+  async getOverviewAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/overview`);
+    return res.json();
+  },
+
+  async getFrameworkAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/frameworks`);
+    return res.json();
+  },
+
+  async getModelAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/models`);
+    return res.json();
+  },
+
+  async getRetrievalAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/retrieval`);
+    return res.json();
+  },
+
+  async getLatencyThroughputAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/latency-throughput`);
+    return res.json();
+  },
+
+  async getEnergyAnalytics(gridRegion = 'india', pue = 1.2): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/energy?grid_region=${gridRegion}&pue=${pue}`);
+    return res.json();
+  },
+
+  async getAgenticAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/agentic`);
+    return res.json();
+  },
+
+  async getTraceAnalytics(runId?: string): Promise<any> {
+    const url = runId ? `${API_BASE}/analytics/traces?run_id=${runId}` : `${API_BASE}/analytics/traces`;
+    const res = await fetch(url);
+    return res.json();
+  },
+
+  async getStatisticalAnalytics(): Promise<any> {
+    const res = await fetch(`${API_BASE}/analytics/statistics`);
+    return res.json();
+  },
+
+  async getRunsHistory(limit = 50, offset = 0, framework?: string, status?: string): Promise<any> {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (framework) params.append('framework', framework);
+    if (status) params.append('status', status);
+    const res = await fetch(`${API_BASE}/runs/history?${params.toString()}`);
+    return res.json();
+  },
 };
