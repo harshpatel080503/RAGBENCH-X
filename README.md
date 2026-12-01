@@ -8,7 +8,7 @@
 [![Hardware: GTX 1650 Ti / Sheshnag HPC](https://img.shields.io/badge/Hardware-NVIDIA%20GTX%201650%20Ti%20%7C%20Sheshnag%20A100-76B900?logo=nvidia)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple)]()
 
-> **Course:** DS635 — Machine Learning System Engineering
+> **Course:** DS635 — Machine Learning System Engineering <br>
 > **Member:** Urvi Kava (202518006) And Harsh Patel (202518011)  
 > **Instructor:** Prof. Ankush Chander (`http://ds635.ankushchander.com`)  
 > **Institution:** Dhirubhai Ambani University (DAU), Gandhinagar, Gujarat  
