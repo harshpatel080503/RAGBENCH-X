@@ -73,24 +73,7 @@ To satisfy strict **experimental rigour**, every benchmark cell separates the in
 
 ---
 
-## 3. Scientific Invariants & Fairness Contract (Invariants A–H)
-
-To eliminate confounding variables and guarantee faculty-auditable reproducibility, RAGBench-X enforces **8 mandatory scientific invariants** in code and contract tests (`tests/contract/test_fairness_contract.py`):
-
-| Invariant | Title | Scientific Guarantee | Implementation Mechanism |
-| :--- | :--- | :--- | :--- |
-| **Invariant A** | **Functional Comparability** | All compared systems execute identical tasks with identical prompt templates and frozen decoding hyperparameters ($T=0.0$, $\text{top-}p=1.0$, $\text{seed}=42$). | `GenerationConfig(frozen=True)` in `benchmark/core/contracts/request.py` |
-| **Invariant B** | **Shared Retrieval & Serving** | All framework adapters query the exact same decoupled FAISS `IndexFlatIP` index and shared inference client. | `SharedRetriever` & `BaseInferenceClient` dependency injection |
-| **Invariant C** | **Reproducibility Manifests** | Every run persists Git commit SHA, Python/PyTorch/CUDA versions, corpus SHA-256, index SHA-256, and frozen config. | `ProvenanceCollector` & `RunManifest` schema |
-| **Invariant D** | **Trace Auditability** | Every aggregated chart/table value traces back to immutable per-request records (`trace_id`, `request_id`) and microsecond spans. | SQLite (`ragbench.db`) + Snappy-compressed Parquet + DuckDB |
-| **Invariant E** | **Honest Measurement** | Simulated (`Profile A`), local consumer GPU (`Profile B`), and HPC cluster (`Profile C`) measurements are strictly separated and labeled. | Explicit `measurement_source` & Three-Profile Contract (ADR-001) |
-| **Invariant F** | **Warmup Separation** | Cold-start warmup requests are executed and discarded prior to steady-state percentile measurement. | `ConcurrencyScheduler.run_warmup()` phase |
-| **Invariant G** | **Failure Visibility** | OOMs, timeouts, HTTP errors, and schema violations are explicitly logged without silent drops. | `ResponseStatus` classification enum |
-| **Invariant H** | **Statistical Rigor** | Performance comparisons report bootstrap confidence intervals, paired significance tests, and effect sizes. | `StatisticalEngine` with Holm-Bonferroni step-down |
-
----
-
-## 4. System Architecture
+## 3. System Architecture
 
 RAGBench-X is architected as a modular 7-layer ML Systems platform separating **benchmark control**, **shared retrieval/serving**, **framework adapters**, **1 Hz hardware telemetry**, **analytical storage**, and **real-time visualization**:
 
@@ -133,7 +116,7 @@ RAGBench-X is architected as a modular 7-layer ML Systems platform separating **
 
 ---
 
-## 5. DS635 Course Alignment (ML Systems Engineering)
+## 4. DS635 Course Alignment (ML Systems Engineering)
 
 RAGBench-X directly operationalizes the core systems concepts taught in **DS635** (see [docs/course_alignment.md](docs/course_alignment.md)):
 
@@ -146,7 +129,7 @@ RAGBench-X directly operationalizes the core systems concepts taught in **DS635*
 
 ---
 
-## 6. Execution Hardware Profiles (ADR-001)
+## 5. Execution Hardware Profiles (ADR-001)
 
 Because the local workstation GPU is an **NVIDIA GeForce GTX 1650 Ti (4.0 GB GDDR6 VRAM, Turing CC 7.5, Driver 560.81, CUDA 12.6)**, RAGBench-X enforces a strict three-profile architecture so that hardware limits are respected and measurements are never misrepresented:
 
@@ -160,14 +143,14 @@ Because the local workstation GPU is an **NVIDIA GeForce GTX 1650 Ti (4.0 GB GDD
 
 ---
 
-## 7. Empirical Benchmark Results & Hardware Telemetry
+## 6. Empirical Benchmark Results & Hardware Telemetry
 
 All benchmark runs are persisted in the transactional SQLite database (`data/metadata/ragbench.db`). As of the current evaluation snapshot, the database contains:
 - **13 Registered Experiments**
 - **368 Benchmark Runs**
 - **2,678 Completed Requests** (out of 2,694 scheduled)
 
-### 7.1 Profile B (Physical GTX 1650 Ti + Ollama) — Framework Comparison (Track A)
+### 6.1 Profile B (Physical GTX 1650 Ti + Ollama) — Framework Comparison (Track A)
 
 Under Profile B (`model != 'mock_deterministic'`), isolating real GPU inference across **302 hardware runs (2,406 requests)**:
 
@@ -180,7 +163,7 @@ Under Profile B (`model != 'mock_deterministic'`), isolating real GPU inference 
 
 *(Note: Combined database averages including Profile A mock baseline runs are also dynamically served by `/api/analytics/frameworks` and `/api/analytics/statistics`.)*
 
-### 7.2 Model Tier Breakdown (Profile A vs. Profile B)
+### 6.2 Model Tier Breakdown (Profile A vs. Profile B)
 
 | Model Checkpoint | Profile | Runs | Requests | Mean Latency (ms) | $p95$ Latency (ms) | Throughput (RPS) | Energy / Req (J) | Resident VRAM (`nvidia-smi`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -188,7 +171,7 @@ Under Profile B (`model != 'mock_deterministic'`), isolating real GPU inference 
 | `qwen2.5:0.5b` (397 MB) | Profile B | 242 | 1,926 | 1,079.20 ms | 1,654.12 ms | 1.21 req/s | 31.17 J | **527 MiB / 4,096 MiB** |
 | `qwen2.5:1.5b` (986 MB) | Profile B | 60 | 480 | 1,136.44 ms | 1,622.58 ms | 3.26 req/s | 26.18 J | **1,187 MiB / 4,096 MiB** |
 
-### 7.3 Concurrency & Queueing Contention (The 4 GB Memory Wall)
+### 6.3 Concurrency & Queueing Contention (The 4 GB Memory Wall)
 
 | Concurrency ($C$) | Runs | Mean Latency (ms) | $p95$ Latency (ms) | Throughput (RPS) | Systems Observation |
 | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -196,7 +179,7 @@ Under Profile B (`model != 'mock_deterministic'`), isolating real GPU inference 
 | **$C = 2$** (Profile A Mock) | 32 | 16.83 ms | 17.14 ms | 9.86 req/s | Analytical simulation baseline |
 | **$C = 4$** (Concurrent Load) | 148 | **1,466.19 ms** | **2,154.75 ms** | 1.79 req/s | **$2.4\times$ tail latency ($p95$) expansion** due to CUDA queue serialization & GDDR6 memory bandwidth saturation on GTX 1650 Ti |
 
-### 7.4 Live Hardware Telemetry Proof (`nvidia-smi` & NVML)
+### 6.4 Live Hardware Telemetry Proof (`nvidia-smi` & NVML)
 
 During live Profile B verification (`scripts/test_qwen15_gpu.py`) with `qwen2.5:1.5b` resident in Ollama:
 - **CUDA Process:** `llama-server.exe` (Compute Type `C`)
@@ -204,7 +187,7 @@ During live Profile B verification (`scripts/test_qwen15_gpu.py`) with `qwen2.5:
 - **Power State Shift:** `P8` (2 W idle) $\rightarrow$ **`P0` (26 W / 50 W TGP cap)**
 - **GPU Utilization & Thermal:** **57% SM utilization**, **62°C** core temperature, **~100 tokens/sec** decode throughput (`57 tokens` in `0.572s`)
 
-### 7.5 Key Systems Takeaways, Breaking Points & Engineering Recommendations
+### 6.5 Key Systems Takeaways, Breaking Points & Engineering Recommendations
 
 #### Trade-Off Curves & Where Things Break (and Why)
 1. **The Orchestration Tax:** Native Python establishes the minimal baseline (`0.22 ms` adapter entry overhead; `854.22 ms` Profile B mean). High-level wrappers (`LangChain` `+34.7%`, `LlamaIndex` `+67.3%`, `LangGraph` `+71.2%` in Profile B) add measurable Python serialization, prompt assembly, and graph-traversal overhead under identical retrieval and serving.
@@ -219,27 +202,27 @@ During live Profile B verification (`scripts/test_qwen15_gpu.py`) with `qwen2.5:
 
 ---
 
-## 8. Statistical Methodology, Energy/Carbon Modeling & Pareto Optimization
+## 7. Statistical Methodology, Energy/Carbon Modeling & Pareto Optimization
 
-### 8.1 Energy & Carbon Equations (`benchmark/telemetry/`)
+### 7.1 Energy & Carbon Equations (`benchmark/telemetry/`)
 - **Trapezoidal Energy Integration:**
   $$E_{\text{Joules}} = \sum_{i=1}^{N} \frac{P_i + P_{i-1}}{2} \cdot (t_i - t_{i-1})$$
 - **Operational Carbon Footprint:**
   $$\text{Carbon (gCO}_2\text{e)} = \left(\frac{E_{\text{Joules}}}{3.6 \times 10^6}\right) \times I_{\text{grid}} \times \text{PUE}$$
   with $\text{PUE} = 1.2$ and regional grid intensities: **India** ($708\text{ gCO}_2/\text{kWh}$), **US** ($385\text{ gCO}_2/\text{kWh}$), **EU** ($255\text{ gCO}_2/\text{kWh}$).
 
-### 8.2 Statistical Rigor (`benchmark/analysis/statistics/engine.py`)
+### 7.2 Statistical Rigor (`benchmark/analysis/statistics/engine.py`)
 - **Non-Parametric Confidence Intervals:** 95% Bootstrap percentile intervals ($B=1000\text{–}2000$) to handle right-skewed latency distributions.
 - **Hypothesis Testing:** Paired **Wilcoxon signed-rank tests** comparing frameworks against the Native baseline, paired with **Cohen's $d$** effect size and **Holm-Bonferroni** step-down correction for multiple comparisons.
 
-### 8.3 Multi-Objective Pareto Frontier (`benchmark/analysis/pareto/frontier.py`)
+### 7.3 Multi-Objective Pareto Frontier (`benchmark/analysis/pareto/frontier.py`)
 Computes true mathematical **non-dominated sorting** across 5 simultaneous objectives:
 - **Maximize:** Answer Quality (Token F1), Throughput (RPS)
 - **Minimize:** $p95$ Latency (ms), Energy per Useful Answer (J), Cost per Useful Answer (USD)
 
 ---
 
-## 9. Interactive Research Workbench (16-Page Dashboard & REST/SSE API)
+## 8. Interactive Research Workbench (16-Page Dashboard & REST/SSE API)
 
 The React 18 + TypeScript + Tailwind CSS frontend (`http://localhost:5173`) communicates live with the FastAPI backend (`http://127.0.0.1:8000`) across **16 specialized pages** in 5 operational domains:
 
@@ -253,7 +236,7 @@ The React 18 + TypeScript + Tailwind CSS frontend (`http://localhost:5173`) comm
 
 ---
 
-## 10. Repository Organization
+## 9. Repository Organization
 
 ```text
 ragbench-x/
@@ -291,7 +274,7 @@ ragbench-x/
 
 ---
 
-## 11. Quickstart, Reproducibility & Verification
+## 10. Quickstart, Reproducibility & Verification
 
 ### Prerequisites
 - **Python 3.12** (Virtual environment configured)
@@ -339,7 +322,7 @@ $env:PYTHONPATH = "."
 
 ---
 
-## 12. Risks, Limitations & Threats to Validity
+## 11. Risks, Limitations & Threats to Validity
 
 In accordance with **Invariant E (Honest Measurement)**, the following boundaries are explicitly documented (see [docs/RISKS_AND_LIMITATIONS.md](docs/RISKS_AND_LIMITATIONS.md)):
 
@@ -350,7 +333,7 @@ In accordance with **Invariant E (Honest Measurement)**, the following boundarie
 
 ---
 
-## 13. Academic Deliverables & Citation
+## 12. Academic Deliverables & Citation
 
 Prepared for **DS635 — Machine Learning System Engineering** faculty evaluation at **Dhirubhai Ambani University (DAU)**.
 
