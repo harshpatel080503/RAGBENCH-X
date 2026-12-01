@@ -21,17 +21,16 @@
 
 1. [Executive Overview & Problem Statement](#1-executive-overview--problem-statement)
 2. [Research Questions & Experimental Tracks](#2-research-questions--experimental-tracks)
-3. [Scientific Invariants & Fairness Contract (Invariants A–H)](#3-scientific-invariants--fairness-contract-invariants-ah)
-4. [System Architecture](#4-system-architecture)
-5. [DS635 Course Alignment (ML Systems Engineering)](#5-ds635-course-alignment-ml-systems-engineering)
-6. [Execution Hardware Profiles (ADR-001)](#6-execution-hardware-profiles-adr-001)
-7. [Empirical Benchmark Results & Hardware Telemetry](#7-empirical-benchmark-results--hardware-telemetry)
-8. [Statistical Methodology, Energy/Carbon Modeling & Pareto Optimization](#8-statistical-methodology-energycarbon-modeling--pareto-optimization)
-9. [Interactive Research Workbench (16-Page Dashboard & REST/SSE API)](#9-interactive-research-workbench-16-page-dashboard--restsse-api)
-10. [Repository Organization](#10-repository-organization)
-11. [Quickstart, Reproducibility & Verification](#11-quickstart-reproducibility--verification)
-12. [Risks, Limitations & Threats to Validity](#12-risks-limitations--threats-to-validity)
-13. [Academic Deliverables & Citation](#13-academic-deliverables--citation)
+3. [System Architecture](#4-system-architecture)
+4. [DS635 Course Alignment (ML Systems Engineering)](#5-ds635-course-alignment-ml-systems-engineering)
+5. [Execution Hardware Profiles (ADR-001)](#6-execution-hardware-profiles-adr-001)
+6. [Empirical Benchmark Results & Hardware Telemetry](#7-empirical-benchmark-results--hardware-telemetry)
+7. [Statistical Methodology, Energy/Carbon Modeling & Pareto Optimization](#8-statistical-methodology-energycarbon-modeling--pareto-optimization)
+8. [Interactive Research Workbench (16-Page Dashboard & REST/SSE API)](#9-interactive-research-workbench-16-page-dashboard--restsse-api)
+9. [Repository Organization](#10-repository-organization)
+10. [Quickstart, Reproducibility & Verification](#11-quickstart-reproducibility--verification)
+11. [Risks, Limitations & Threats to Validity](#12-risks-limitations--threats-to-validity)
+12. [Academic Deliverables & Citation](#13-academic-deliverables--citation)
 
 ---
 
