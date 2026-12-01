@@ -331,19 +331,3 @@ In accordance with **Invariant E (Honest Measurement)**, the following boundarie
 4. **Thermal Drift Mitigation:** Consecutive GPU sweeps can raise junction temperature ($48^\circ\text{C} \rightarrow 62^\circ\text{C}+$); randomized block scheduling and cool-down intervals are used to prevent thermal throttling bias.
 
 ---
-
-## 12. Academic Deliverables & Citation
-
-Prepared for **DS635 — Machine Learning System Engineering** faculty evaluation at **Dhirubhai Ambani University (DAU)**.
-
-```bibtex
-@misc{infraglyph2026ragbenchx,
-  title={RAGBench-X: A Large-Scale Systems Benchmark for RAG and Agentic AI},
-  author={Group Infraglyph},
-  course={DS635: Machine Learning System Engineering},
-  institution={Dhirubhai Ambani University},
-  year={2026},
-  month={November},
-  url={https://github.com/infraglyph/ragbench-x}
-}
-```
