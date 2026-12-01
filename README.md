@@ -30,7 +30,6 @@
 9. [Repository Organization](#10-repository-organization)
 10. [Quickstart, Reproducibility & Verification](#11-quickstart-reproducibility--verification)
 11. [Risks, Limitations & Threats to Validity](#12-risks-limitations--threats-to-validity)
-12. [Academic Deliverables & Citation](#13-academic-deliverables--citation)
 
 ---
 
