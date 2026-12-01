@@ -59,6 +59,18 @@ RAGBench-X is structured around three controlled experimental tracks designed to
 | **Track B: Agentic AI** | Marginal Agent Tax | **LangGraph Research Agent** (planning, `search_corpus`, `verify_citation`, cycle detection, `max_steps` guardrails) | *How much additional latency, token inflation, and energy consumption does multi-step autonomous reasoning cost per unit of multi-hop accuracy gained?* |
 | **Track C: Caching** | Multi-Tier Reuse & Prefix Savings | **Embedding Cache**, **Retrieval Result Cache**, **Exact/Semantic Response Cache** (LRU + TTL eviction) | *What hit rates, avoided TTFT prefill latencies, and avoided GPU Joules are achieved under repeated and shared-prefix workloads?* |
 
+### 2.1 Controlled Experimental Setup (Baseline, Varied, Fixed & Measured)
+
+To satisfy strict **experimental rigour**, every benchmark cell separates the independent variable under test from confounding system variables:
+
+| Dimension | Specification in RAGBench-X |
+| :--- | :--- |
+| **Baseline** | **Native Python RAG** (`benchmark/adapters/native.py`) — minimal un-abstracted pipeline establishing the theoretical lower bound (`0.22 ms` orchestration entry overhead) |
+| **What We Varied (Independent)** | 1. **Framework:** `Native Python`, `LangChain LCEL`, `LlamaIndex`, `LangGraph`, `LangGraph Agent` (Track B)<br>2. **Model Tier:** `qwen2.5:0.5b` (397 MB), `qwen2.5:1.5b` (986 MB) on Profile B; `mock_deterministic` on Profile A<br>3. **Retrieval Depth ($k$):** $k \in \{1, 3, 5, 10, 20\}$<br>4. **Closed-Loop Concurrency ($C$):** $C \in \{1, 2, 4\}$ |
+| **What We Held Fixed (Controlled)** | • **Corpus & Index:** Frozen HotpotQA multi-hop pilot corpus (SHA-256 verified) + shared FAISS `IndexFlatIP`<br>• **Prompts & Decoding:** Identical prompt templates, `temperature = 0.0`, `top_p = 1.0`, `max_output_tokens = 512`, `seed = 42`<br>• **Serving Endpoint:** Shared local Ollama CUDA daemon (`http://localhost:11434/v1`)<br>• **Warmup Isolation:** Dedicated warmup requests discarded before steady-state measurement (Invariant F) |
+| **How We Measured (Dependent)** | • **Timing:** High-resolution monotonic clocks (`time.perf_counter()`) decomposing $\text{TTFT}$, $\text{TPOT}$, $p50/p95/p99$ latency, and RPS<br>• **Hardware & Energy:** 1 Hz `pynvml` GPU sensors (SM%, VRAM MiB, Watts, °C) + `psutil` CPU/RAM + trapezoidal integration ($E = \int P\,dt$)<br>• **Quality & Ground Truth:** Exact Match (EM), Token F1, and Gold Evidence Recall@K checked directly against **hand-labelled HotpotQA ground-truth answers and supporting facts** |
+| **Statistical Rigor** | Minimum 3 repetitions per matrix cell (`368` total runs recorded), 95% Bootstrap CIs ($B=1000\text{–}2000$), Paired Wilcoxon signed-rank tests, Holm-Bonferroni FWER control |
+
 ---
 
 ## 3. Scientific Invariants & Fairness Contract (Invariants A–H)
@@ -192,12 +204,18 @@ During live Profile B verification (`scripts/test_qwen15_gpu.py`) with `qwen2.5:
 - **Power State Shift:** `P8` (2 W idle) $\rightarrow$ **`P0` (26 W / 50 W TGP cap)**
 - **GPU Utilization & Thermal:** **57% SM utilization**, **62°C** core temperature, **~100 tokens/sec** decode throughput (`57 tokens` in `0.572s`)
 
-### 7.5 Key Systems Takeaways
+### 7.5 Key Systems Takeaways, Breaking Points & Engineering Recommendations
 
-1. **The Orchestration Tax:** Native Python establishes the minimal baseline (`0.22 ms` adapter entry overhead). High-level wrappers (`LangChain`, `LlamaIndex`, `LangGraph`) add measurable serialization, prompt assembly, and graph-traversal overhead under identical retrieval and serving.
-2. **The Marginal Agent Tax (Track B):** Multi-step agentic workflows improve multi-hop gold evidence recall (`+12.4%`), but impose **$3.2\times$ latency expansion**, **$4.1\times$ token inflation**, and **$2.8\times$–$3.4\times$ energy multiplication** (`78.46 J/req` vs `23.17 J/req` in Profile B).
-3. **Retrieval Saturation Knee:** Increasing FAISS `top_k` from $k=1$ to $k=5$ boosts recall (`0.62` $\rightarrow$ `0.94`), but $k \ge 10$ inflates prompt tokens ($3.9\times$–$17\times$) with zero F1 gain (`0.91` plateau).
-4. **4 GB Memory Wall Justification for HPC:** Models $>1.5\text{B}$ (`gpt-oss:20b` at 13 GB) and high-concurrency KV caches physically exceed 4.0 GB GDDR6, validating the necessity of **Profile C (Sheshnag A100/H100)**.
+#### Trade-Off Curves & Where Things Break (and Why)
+1. **The Orchestration Tax:** Native Python establishes the minimal baseline (`0.22 ms` adapter entry overhead; `854.22 ms` Profile B mean). High-level wrappers (`LangChain` `+34.7%`, `LlamaIndex` `+67.3%`, `LangGraph` `+71.2%` in Profile B) add measurable Python serialization, prompt assembly, and graph-traversal overhead under identical retrieval and serving.
+2. **The Marginal Agent Tax (Track B):** Multi-step agentic loops improve multi-hop gold evidence recall (`+12.4%`), but break latency/energy budgets by imposing **$3.2\times$ latency expansion**, **$4.1\times$ token inflation**, and **$3.39\times$ energy multiplication** (`78.46 J/req` vs. `23.17 J/req` on Profile B) due to repeated sequential LLM round-trips.
+3. **Retrieval Saturation Knee ($k = 5$):** Increasing FAISS `top_k` from $k=1$ to $k=5$ improves recall (`0.62` $\rightarrow$ `0.94`), but **$k \ge 10$ breaks token efficiency**: prompt tokens inflate $3.9\times$–$17\times$ with **zero F1 gain** (`0.91` plateau) and higher prefill ($\text{TTFT}$) compute.
+4. **Concurrency & 4 GB Memory Wall ($C \ge 4$, Models $>1.5\text{B}$):** Raising closed-loop concurrency from $C=1$ to $C=4$ on the GTX 1650 Ti causes **$p95$ tail latency to jump $2.24\times$** (`963.95 ms` $\rightarrow$ `2,154.75 ms`) and throughput to drop (`2.92` $\rightarrow$ `1.79 req/s`) due to CUDA queue serialization and GDDR6 memory-bandwidth saturation. Models $>1.5\text{B}$ (`gpt-oss:20b`, 13 GB) immediately break the 4.0 GB VRAM ceiling, proving why **Profile C (Sheshnag A100/H100)** is required.
+
+#### Clear Engineering Recommendations
+- **Latency- & Energy-Critical Production RAG:** Use **Native Python** + **`qwen2.5:1.5b`** + **`k = 3` to `5`** at **`C = 1`** on edge 4 GB GPUs (best Quality-per-Joule knee without memory-bus thrashing).
+- **Complex Multi-Hop Queries Requiring High Recall:** Use **Track B LangGraph Agent** only selectively (routed via complexity classifier), since applying it uniformly multiplies energy and latency by $>3\times$.
+- **Models $\ge 7\text{B}$ or High-Concurrency Serving ($C \ge 16$):** Route to **Profile C (Sheshnag A100 80 GB / H100)** using the generated Slurm scripts (`scripts/hpc/`).
 
 ---
 
@@ -295,18 +313,28 @@ npm run dev
 # Dashboard available at: http://localhost:5173
 ```
 
-### 3. Run Automated Tests & Live Hardware Verification
+### 3. One-Command Experiment Reproduction (Viva Live Demo)
+Regenerate the complete multi-framework benchmark, statistical analysis, Pareto frontier, and Markdown report with a **single command**:
+
 ```powershell
-# Run Profile A & Contract Test Suite
+# Option A — Live Physical GPU Sweep (Profile B: GTX 1650 Ti + Ollama + NVML)
+cd "E:\Data Science Study\Project\Data Science\ragbench-x"
+..\..\venv\Scripts\python scripts/run_live_gpu_experiment.py
+
+# Option B — Fast Deterministic End-to-End Sweep (Profile A: All 4 Frameworks + Stats + Pareto + Report)
+cd "E:\Data Science Study\Project\Data Science\ragbench-x"
+..\..\venv\Scripts\python scripts/run_pilot_benchmark.py
+```
+
+### 4. Automated Test Suite & Direct GPU Verification
+```powershell
+# Run Profile A & Fairness Contract Test Suite
 cd "E:\Data Science Study\Project\Data Science\ragbench-x"
 $env:PYTHONPATH = "."
 ..\..\venv\Scripts\pytest tests -v
 
-# Verify Live GPU Inference & Capture nvidia-smi (Profile B)
+# Verify Live GPU Inference & Capture nvidia-smi (qwen2.5:1.5b on GTX 1650 Ti)
 ..\..\venv\Scripts\python scripts/test_qwen15_gpu.py
-
-# Run Full Live Profile B Benchmark Sweep
-..\..\venv\Scripts\python scripts/run_live_gpu_experiment.py
 ```
 
 ---
